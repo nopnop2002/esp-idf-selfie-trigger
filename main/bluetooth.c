@@ -361,7 +361,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 		}else{
 			ESP_LOGI(GATTC_TAG, "Indication received.");
 		}
-		esp_log_buffer_hex(GATTC_TAG, p_data->notify.value, p_data->notify.value_len);
+		ESP_LOG_BUFFER_HEXDUMP(GATTC_TAG, p_data->notify.value, p_data->notify.value_len, ESP_LOG_INFO);
 		Notification.NotificationEvent = ESP_GATTC_NOTIFY_EVT;
 		Notification.NotificationValue = 0;
 		Notification.NotificationLength = p_data->notify.value_len;
@@ -573,21 +573,22 @@ void bluetooth(void* pvParameters)
 	while(1) {
 		ESP_LOGI(GATTC_TAG, "Start esp_bt_controller_enable");
 		esp_err_t ret = esp_bt_controller_enable(ESP_BT_MODE_BLE);
-		if (ret) {
+		if (ret != ESP_OK) {
 			ESP_LOGE(GATTC_TAG, "%s enable controller failed: %s", __func__, esp_err_to_name(ret));
 			break;
 		}
 
 		ESP_LOGI(GATTC_TAG, "Start esp_bluedroid_init");
-		ret = esp_bluedroid_init();
-		if (ret) {
-			ESP_LOGE(GATTC_TAG, "%s init bluetooth failed: %s", __func__, esp_err_to_name(ret));
+		esp_bluedroid_config_t bluedroid_cfg = BT_BLUEDROID_INIT_CONFIG_DEFAULT();
+		ret = esp_bluedroid_init_with_cfg(&bluedroid_cfg);
+		if (ret != ESP_OK) {
+			ESP_LOGE(GATTC_TAG, "%s initialize bluedroid failed: %s", __func__, esp_err_to_name(ret));
 			break;
 		}
 	
 		ESP_LOGI(GATTC_TAG, "Start esp_bluedroid_enable");
 		ret = esp_bluedroid_enable();
-		if (ret) {
+		if (ret != ESP_OK) {
 			ESP_LOGE(GATTC_TAG, "%s enable bluetooth failed: %s", __func__, esp_err_to_name(ret));
 			break;
 		}
@@ -595,7 +596,7 @@ void bluetooth(void* pvParameters)
 		//register the	callback function to the gap module
 		ESP_LOGI(GATTC_TAG, "Start esp_ble_gap_register_callback");
 		ret = esp_ble_gap_register_callback(esp_gap_cb);
-		if (ret){
+		if (ret != ESP_OK) {
 			ESP_LOGE(GATTC_TAG, "%s gap register failed, error code = %x", __func__, ret);
 			break;
 		}
@@ -603,21 +604,21 @@ void bluetooth(void* pvParameters)
 		//register the callback function to the gattc module
 		ESP_LOGI(GATTC_TAG, "Start esp_ble_gattc_register_callback");
 		ret = esp_ble_gattc_register_callback(esp_gattc_cb);
-		if(ret){
+		if (ret != ESP_OK) {
 			ESP_LOGE(GATTC_TAG, "%s gattc register failed, error code = %x", __func__, ret);
 			break;
 		}
 
 		ESP_LOGI(GATTC_TAG, "Start esp_ble_gattc_app_register");
 		ret = esp_ble_gattc_app_register(PROFILE_A_APP_ID);
-		if (ret){
+		if (ret != ESP_OK) {
 			ESP_LOGE(GATTC_TAG, "%s gattc app register failed, error code = %x", __func__, ret);
 			break;
 		}
 
 		ESP_LOGI(GATTC_TAG, "Start esp_ble_gatt_set_local_mtu");
 		esp_err_t local_mtu_ret = esp_ble_gatt_set_local_mtu(500);
-		if (local_mtu_ret){
+		if (local_mtu_ret != ESP_OK) {
 			ESP_LOGE(GATTC_TAG, "set local MTU failed, error code = %x", local_mtu_ret);
 			break;
 		}
@@ -677,5 +678,4 @@ void bluetooth(void* pvParameters)
 	// Never reach here
 	ESP_LOGI(GATTC_TAG, "All done");
 	vTaskDelete(NULL);
-
 }
